@@ -24,10 +24,7 @@ const openDatabase = (): Promise<sqlite3.Database> =>
     );
   });
 
-const run = (
-  sql: string,
-  params: SqliteParam[] = []
-): Promise<RunResult> =>
+const run = (sql: string, params: SqliteParam[] = []): Promise<RunResult> =>
   new Promise((resolve, reject) => {
     if (!db) {
       reject(new Error("Database not initialized. Call connectDB() first."));
