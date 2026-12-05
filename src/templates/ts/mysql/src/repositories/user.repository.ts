@@ -1,5 +1,5 @@
 import { query } from "../configs/db";
-import type { User } from "../types/types";
+import type { User } from "../interfaces/types";
 
 export const getAllUsers = async (): Promise<User[]> => {
   const rows = await query(
