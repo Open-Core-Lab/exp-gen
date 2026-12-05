@@ -15,9 +15,7 @@ export const errorResponse = (
   message = "Error"
 ) => {
   const errorObject =
-    typeof error === "object" && error !== null
-      ? (error as ErrorLike)
-      : {};
+    typeof error === "object" && error !== null ? (error as ErrorLike) : {};
   return {
     status: errorObject.status || 500,
     success: false,
