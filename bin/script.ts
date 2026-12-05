@@ -36,17 +36,13 @@ async function getAppVersion(): Promise<string> {
     }
   }
 
-  throw new Error(
-    "Unable to resolve app version from package metadata."
-  );
+  throw new Error("Unable to resolve app version from package metadata.");
 }
 
 /**
  * Safely handle Clack prompt cancellation.
  */
-async function safePrompt<T>(
-  value: Promise<T | symbol>
-): Promise<T> {
+async function safePrompt<T>(value: Promise<T | symbol>): Promise<T> {
   const result = await value;
 
   if (p.isCancel(result)) {
@@ -200,9 +196,7 @@ async function main(): Promise<void> {
 
   // Language label.
   const langLabel =
-    project.language === "ts"
-      ? pc.blue("TypeScript")
-      : pc.yellow("JavaScript");
+    project.language === "ts" ? pc.blue("TypeScript") : pc.yellow("JavaScript");
 
   // Create project.
   const spinner = p.spinner();
@@ -242,8 +236,7 @@ ${pc.green("Happy coding! 🚀")}`
 
 // Start application.
 main().catch((err: unknown) => {
-  const message =
-    err instanceof Error ? err.message : String(err);
+  const message = err instanceof Error ? err.message : String(err);
 
   p.cancel(pc.red(`Error: ${message}`));
 
