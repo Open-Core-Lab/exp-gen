@@ -18,7 +18,7 @@ Whether you're starting a project with **TypeScript** or **JavaScript**, `exp-ge
 - 🍃 MongoDB (Mongoose)
 - 🐬 MySQL
 - 🪶 SQLite
-- 🐘 PostgreSQL (JavaScript projects)
+- 🐘 PostgreSQL
 - 📦 Optional automatic dependency installation
 - 🔬 Built-in **Regex Simulator**
 - 🌐 Opens automatically in your browser
@@ -80,7 +80,7 @@ The CLI will ask for:
 
 Supported languages
 
-- **TypeScript** _(Recommended for type safety)_ – Currently available with **MongoDB (Mongoose)** and **No Database** templates. More database integrations will be added in future releases.
+- **TypeScript** _(Recommended for type safety)_ – Available with **MongoDB (Mongoose)**, **MySQL (mysql2)**, **SQLite (sqlite3)**, **PostgreSQL (pg)**, and **No Database** templates.
 - **JavaScript** – Full template support for all currently available databases, including **MongoDB (Mongoose)**, **MySQL (mysql2)**, **SQLite (sqlite3)**, **PostgreSQL (pg)**, and **No Database**.
 
 ## 🗄️ Supported Databases
@@ -89,8 +89,8 @@ Supported languages
 | ------------------- | :--------: | :--------: | ------------ | :-----: |
 | MongoDB             |     ✅     |     ✅     | Mongoose     | Stable  |
 | MySQL               |     ✅     |     ✅     | mysql2       | Stable  |
-| SQLite              |     ✅     |     ❌     | sqlite3      | Stable  |
-| PostgreSQL          |     ✅     |     ❌     | pg           | Stable  |
+| SQLite              |     ✅     |     ✅     | sqlite3      | Stable  |
+| PostgreSQL          |     ✅     |     ✅     | pg           | Stable  |
 | None (No Database)  |     ✅     |     ✅     | —            | Stable  |
 | Prisma (MongoDB)    |     🚧     |     🚧     | Prisma ORM   | Planned |
 | Prisma (MySQL)      |     🚧     |     🚧     | Prisma ORM   | Planned |
