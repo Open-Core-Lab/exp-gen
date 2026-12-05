@@ -14,7 +14,9 @@ export const getUserByEmail = async (email: string): Promise<User | null> => {
   return await userRepo.getUserByEmail(email);
 };
 
-export const createUser = async (data: Partial<CreateUserDTO>): Promise<User> => {
+export const createUser = async (
+  data: Partial<CreateUserDTO>
+): Promise<User> => {
   return await userRepo.createUser(data);
 };
 
