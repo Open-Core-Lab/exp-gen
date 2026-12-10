@@ -13,5 +13,5 @@
     "rootDir": ".",
     "outDir": "dist"
   },
-  "include": ["src/templates/ts/*", "bin/**/*", ".github/**/*"]
+  "include": ["src/templates/ts/*", "bin/**/*"]
 }
