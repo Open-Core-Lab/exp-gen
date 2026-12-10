@@ -92,7 +92,7 @@ Supported languages
 | SQLite              |     ✅     |     ✅     | sqlite3      | Stable  |
 | PostgreSQL          |     ✅     |     ✅     | pg           | Stable  |
 | None (No Database)  |     ✅     |     ✅     | —            | Stable  |
-| Prisma (MongoDB)    |     🚧     |     🚧     | Prisma ORM   | Planned |
+| Prisma (MongoDB)    |     ✅     |     🚧     | Prisma ORM   | Stable  |
 | Prisma (MySQL)      |     🚧     |     🚧     | Prisma ORM   | Planned |
 | Prisma (PostgreSQL) |     🚧     |     🚧     | Prisma ORM   | Planned |
 | Prisma (SQLite)     |     🚧     |     🚧     | Prisma ORM   | Planned |

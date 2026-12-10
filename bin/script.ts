@@ -161,6 +161,29 @@ async function main(): Promise<void> {
     })
   );
 
+  // Select the MongoDB ORM when applicable.
+  let orm: ProjectConfig["orm"];
+  if (db === "mongodb" && language === "js") {
+    orm = await safePrompt<ProjectConfig["orm"]>(
+      p.select({
+        message: "Select MongoDB ORM",
+        initialValue: "mongoose",
+        options: [
+          {
+            value: "mongoose",
+            label: pc.green("Mongoose"),
+            hint: "Document models",
+          },
+          {
+            value: "prisma",
+            label: pc.blue("Prisma"),
+            hint: "Prisma ORM",
+          },
+        ],
+      })
+    );
+  }
+
   // Confirm dependency installation.
   const install = await safePrompt<boolean>(
     p.confirm({
@@ -174,6 +197,7 @@ async function main(): Promise<void> {
     name,
     language,
     db,
+    orm,
     install,
   };
 
@@ -216,6 +240,7 @@ async function main(): Promise<void> {
     `${pc.bold("Project:")} ${pc.cyan(project.name)}
 ${pc.bold("Language:")} ${langLabel}
 ${pc.bold("Database:")} ${pc.green(project.db)}
+${project.orm ? `${pc.bold("ORM:")} ${pc.cyan(project.orm)}\n` : ""}
 ${pc.bold("Install deps:")} ${project.install ? "Yes" : "No"}`,
     "Configuration Summary"
   );
