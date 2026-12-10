@@ -11,6 +11,7 @@ export default defineConfig([
       "src/templates/ts/**",
       "src/templates/js/**",
       "dist/**/*",
+      ".github/**/*",
     ],
   },
   {
