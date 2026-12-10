@@ -3,7 +3,7 @@ import morgan from "morgan";
 import createError from "http-errors";
 import cors from "cors";
 import dotenv from "dotenv";
-import apiRoutes from "./src/routes/api.route";
+import apiRoutes from "./routes/api.route";
 
 dotenv.config({ quiet: true });
 const PORT = process.env.PORT || 3000;
