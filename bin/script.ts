@@ -3,41 +3,22 @@
 import * as p from "@clack/prompts";
 import pc from "picocolors";
 import logSymbols from "log-symbols";
-import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 
 import type { ProjectConfig } from "./type/projectConfig.js";
 import scaffoldProject from "./scaffoldProject.js";
 import { runRegexSimulator } from "./regexSimulator.js";
+import {
+  CliError,
+  installProcessErrorHandlers,
+  reportError,
+} from "./errors.js";
+import { parseCliArguments, validateProjectName } from "./validation.js";
+import { resolveAppVersion } from "./packageMetadata.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-/**
- * Resolve application version from package metadata.
- */
-async function getAppVersion(): Promise<string> {
-  const candidates = [
-    path.resolve(__dirname, "../package-config/package.json"),
-    path.resolve(__dirname, "../package.json"),
-  ];
-
-  for (const configPath of candidates) {
-    try {
-      const raw = await fs.readFile(configPath, "utf8");
-      const json = JSON.parse(raw);
-
-      if (json?.version) {
-        return json.version;
-      }
-    } catch {
-      // Try the next package.json file.
-    }
-  }
-
-  throw new Error("Unable to resolve app version from package metadata.");
-}
 
 /**
  * Safely handle Clack prompt cancellation.
@@ -57,9 +38,21 @@ async function safePrompt<T>(value: Promise<T | symbol>): Promise<T> {
  * Main application.
  */
 async function main(): Promise<void> {
+  const command = parseCliArguments(process.argv.slice(2));
+  if (command === "help") {
+    console.log(
+      `${pc.bold("Usage:")} exp [--help]\n\n` +
+        "Start the interactive project generator, or use --help to display this message."
+    );
+    return;
+  }
+
   console.clear();
 
-  const appVersion = await getAppVersion();
+  const appVersion = await resolveAppVersion([
+    path.resolve(__dirname, "../package-config/package.json"),
+    path.resolve(__dirname, "../package.json"),
+  ]);
 
   p.intro(
     `${pc.bgCyan(pc.black(" EXPRESS GENERATOR "))} ${pc.dim(
@@ -95,15 +88,7 @@ async function main(): Promise<void> {
     p.text({
       message: "Project name",
       placeholder: "my-express-api",
-      validate: (value) => {
-        if (!value) {
-          return "Project name is required";
-        }
-
-        if (value.includes(" ")) {
-          return "Spaces are not allowed in project names";
-        }
-      },
+      validate: validateProjectName,
     })
   );
 
@@ -242,13 +227,18 @@ async function main(): Promise<void> {
 
   spinner.start("Creating your project...");
 
-  await scaffoldProject(project);
-
-  spinner.stop(
-    `${logSymbols.success} Project ${pc.cyan(
-      project.name
-    )} created successfully!`
-  );
+  let dependenciesInstalled: boolean;
+  try {
+    dependenciesInstalled = await scaffoldProject(project);
+    spinner.stop(
+      `${logSymbols.success} Project ${pc.cyan(
+        project.name
+      )} created successfully!`
+    );
+  } catch (error) {
+    spinner.stop(`${pc.red("✖")} Project creation failed.`);
+    throw error;
+  }
 
   // Display configuration summary.
   p.note(
@@ -257,7 +247,13 @@ ${pc.bold("Language:")} ${langLabel}
 ${pc.bold("Database:")} ${pc.green(project.db)}
 ${project.orm ? `${pc.bold("ORM:")} ${pc.cyan(project.orm)}\n` : ""}
 ${pc.bold("Package manager:")} ${pc.magenta(project.packageManager)}
-${pc.bold("Install deps:")} ${project.install ? "Yes" : "No"}`,
+${pc.bold("Install deps:")} ${
+      !project.install
+        ? "No"
+        : dependenciesInstalled
+          ? "Yes"
+          : "Not installed (package manager unavailable)"
+    }`,
     "Configuration Summary"
   );
 
@@ -266,7 +262,7 @@ ${pc.bold("Install deps:")} ${project.install ? "Yes" : "No"}`,
     `${pc.bold("Next steps")}
 ${pc.cyan(`cd ${project.name}`)}
 ${
-  project.install
+  dependenciesInstalled
     ? pc.cyan(`${project.packageManager} run dev`)
     : pc.cyan(
         `${project.packageManager} install && ${project.packageManager} run dev`
@@ -278,10 +274,9 @@ ${pc.green("Happy coding! 🚀")}`
 }
 
 // Start application.
+installProcessErrorHandlers();
+
 main().catch((err: unknown) => {
-  const message = err instanceof Error ? err.message : String(err);
-
-  p.cancel(pc.red(`Error: ${message}`));
-
-  process.exit(1);
+  reportError(err);
+  process.exitCode = err instanceof CliError ? err.exitCode : 1;
 });

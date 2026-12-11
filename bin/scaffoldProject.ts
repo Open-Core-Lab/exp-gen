@@ -1,49 +1,79 @@
-import * as p from "@clack/prompts";
 import pc from "picocolors";
-import fs from "fs";
+import fs from "fs-extra";
 import path from "path";
-import { ProjectConfig } from "./type/projectConfig.js";
+import type { ProjectConfig } from "./type/projectConfig.js";
 import copyDir from "./copyDir.js";
 import { installProjectDependencies } from "./installDependencies.js";
 import { fileURLToPath } from "url";
+import { CliError, withErrorContext } from "./errors.js";
+import { assertProjectConfig } from "./validation.js";
 
 // __dirname replacement for ESM
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-async function scaffoldProject(config: ProjectConfig) {
-  const cwd = process.cwd();
+async function scaffoldProject(config: ProjectConfig): Promise<boolean> {
+  assertProjectConfig(config);
 
-  // 📁 Resolve project directory
+  let cwd: string;
+  try {
+    cwd = process.cwd();
+  } catch (error) {
+    throw withErrorContext(
+      "Unable to determine the current working directory",
+      error
+    );
+  }
+
   const isCurrentDir = config.name === ".";
-  const projectPath = isCurrentDir ? cwd : path.join(cwd, config.name);
+  const projectPath = isCurrentDir ? cwd : path.resolve(cwd, config.name);
 
-  // 📁 Check if directory exists
-  if (!fs.existsSync(projectPath)) {
-    fs.mkdirSync(projectPath, { recursive: true });
-  } else {
-    const files = fs.readdirSync(projectPath);
-
-    if (files.length > 0 && !isCurrentDir) {
-      p.cancel(
-        pc.red(
-          `Directory "${config.name}" is not empty. Please choose an empty folder.`
-        )
+  let projectExists = true;
+  try {
+    const stats = await fs.stat(projectPath);
+    if (!stats.isDirectory()) {
+      throw new CliError(
+        `Cannot create project in "${projectPath}": the path exists and is not a directory.`
       );
-      process.exit(1);
+    }
+  } catch (error) {
+    if (error instanceof CliError) {
+      throw error;
     }
 
-    if (files.length > 0 && isCurrentDir) {
-      p.cancel(
-        pc.red(
-          `Current directory is not empty. Please run in an empty folder or use a new project name.`
-        )
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "ENOENT"
+    ) {
+      projectExists = false;
+    } else {
+      throw withErrorContext(
+        `Unable to inspect project directory "${projectPath}"`,
+        error
       );
-      process.exit(1);
     }
   }
 
-  console.log(pc.dim(`\n📁 Creating project in: ${projectPath}`));
+  if (projectExists) {
+    let files: string[];
+    try {
+      files = await fs.readdir(projectPath);
+    } catch (error) {
+      throw withErrorContext(
+        `Unable to read project directory "${projectPath}"`,
+        error
+      );
+    }
+
+    if (files.length > 0) {
+      const directoryDescription = isCurrentDir
+        ? "The current directory is not empty. Run the generator in an empty directory or choose a new project name."
+        : `Directory "${config.name}" is not empty. Choose another project name or an empty directory.`;
+      throw new CliError(directoryDescription);
+    }
+  }
 
   // 📦 Template path
   const templatePath = path.join(
@@ -54,18 +84,67 @@ async function scaffoldProject(config: ProjectConfig) {
     config.db
   );
 
-  if (!fs.existsSync(templatePath)) {
-    p.cancel(pc.red("Template not found. Something went wrong."));
-    process.exit(1);
+  try {
+    const templateStats = await fs.stat(templatePath);
+    if (!templateStats.isDirectory()) {
+      throw new CliError(
+        `Template path "${templatePath}" exists but is not a directory.`
+      );
+    }
+  } catch (error) {
+    if (error instanceof CliError) {
+      throw error;
+    }
+
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "ENOENT"
+    ) {
+      throw new CliError(
+        `Template not found for ${config.language}/${config.db}${config.orm ? ` (${config.orm})` : ""}. Reinstall exp-gen or choose a supported template.`,
+        { cause: error }
+      );
+    }
+
+    throw withErrorContext(
+      `Unable to access template "${templatePath}"`,
+      error
+    );
   }
 
-  // 📂 Copy template files
-  await copyDir(templatePath, projectPath, config);
+  if (!projectExists) {
+    try {
+      await fs.mkdir(projectPath);
+    } catch (error) {
+      throw withErrorContext(
+        `Unable to create project directory "${projectPath}"`,
+        error
+      );
+    }
+  }
 
-  // Run the new dependency logic
-  await installProjectDependencies(config, projectPath);
+  console.log(pc.dim(`\n📁 Creating project in: ${projectPath}`));
+
+  // 📂 Copy template files
+  try {
+    await copyDir(templatePath, projectPath, config);
+  } catch (error) {
+    throw withErrorContext(
+      `Project generation failed in "${projectPath}". The directory may contain partial files; inspect it before retrying`,
+      error
+    );
+  }
+
+  // Install dependencies after the template files have been created.
+  const dependenciesInstalled = await installProjectDependencies(
+    config,
+    projectPath
+  );
 
   console.log(pc.green("\n✔ Project scaffolded successfully!\n"));
+  return dependenciesInstalled;
 }
 
 export default scaffoldProject;
