@@ -73,18 +73,7 @@ async function scaffoldProject(config: ProjectConfig): Promise<boolean> {
         : `Directory "${config.name}" is not empty. Choose another project name or an empty directory.`;
       throw new CliError(directoryDescription);
     }
-  } else {
-    try {
-      await fs.mkdir(projectPath);
-    } catch (error) {
-      throw withErrorContext(
-        `Unable to create project directory "${projectPath}"`,
-        error
-      );
-    }
   }
-
-  console.log(pc.dim(`\n📁 Creating project in: ${projectPath}`));
 
   // 📦 Template path
   const templatePath = path.join(
@@ -125,8 +114,28 @@ async function scaffoldProject(config: ProjectConfig): Promise<boolean> {
     );
   }
 
+  if (!projectExists) {
+    try {
+      await fs.mkdir(projectPath);
+    } catch (error) {
+      throw withErrorContext(
+        `Unable to create project directory "${projectPath}"`,
+        error
+      );
+    }
+  }
+
+  console.log(pc.dim(`\n📁 Creating project in: ${projectPath}`));
+
   // 📂 Copy template files
-  await copyDir(templatePath, projectPath, config);
+  try {
+    await copyDir(templatePath, projectPath, config);
+  } catch (error) {
+    throw withErrorContext(
+      `Project generation failed in "${projectPath}". The directory may contain partial files; inspect it before retrying`,
+      error
+    );
+  }
 
   // Install dependencies after the template files have been created.
   const dependenciesInstalled = await installProjectDependencies(

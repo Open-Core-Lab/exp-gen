@@ -16,10 +16,6 @@ export class CliError extends Error {
   }
 }
 
-function isError(value: unknown): value is Error {
-  return value instanceof Error;
-}
-
 function getErrorCode(value: unknown): string | undefined {
   if (typeof value !== "object" || value === null || !("code" in value)) {
     return undefined;
@@ -28,34 +24,52 @@ function getErrorCode(value: unknown): string | undefined {
   return typeof value.code === "string" ? value.code : undefined;
 }
 
+function getErrorMessage(value: object): string | undefined {
+  if ("message" in value && typeof value.message === "string") {
+    return value.message;
+  }
+
+  return undefined;
+}
+
 export function describeError(error: unknown): string {
-  if (isError(error)) {
+  if (typeof error === "object" && error !== null) {
     const code = getErrorCode(error);
+    const message = getErrorMessage(error);
+    const detail = message ? `: ${message}` : "";
 
     switch (code) {
       case "EACCES":
       case "EPERM":
-        return `Permission denied: ${error.message}. Check your access rights and try again.`;
+        return `Permission denied${detail}. Check your access rights and try again.`;
       case "ENOENT":
-        return `Required file or directory was not found: ${error.message}. Check the path and try again.`;
+        return `Required file or directory was not found${detail}. Check the path and try again.`;
       case "ENOTDIR":
-        return `A path component is not a directory: ${error.message}. Check the path and try again.`;
+        return `A path component is not a directory${detail}. Check the path and try again.`;
       case "EEXIST":
-        return `The destination already exists: ${error.message}. Choose another project name or an empty directory.`;
+        return `The destination already exists${detail}. Choose another project name or an empty directory.`;
       case "ENOSPC":
-        return `There is not enough disk space: ${error.message}. Free up space and try again.`;
+        return `There is not enough disk space${detail}. Free up space and try again.`;
       case "EROFS":
-        return `The destination is read-only: ${error.message}. Choose a writable location.`;
+        return `The destination is read-only${detail}. Choose a writable location.`;
       default:
-        return error.message || error.name || "An unexpected error occurred.";
+        return (
+          message ||
+          ("name" in error && typeof error.name === "string" && error.name) ||
+          "A non-Error value was thrown without a message."
+        );
     }
   }
 
   if (typeof error === "string") {
-    return error;
+    return error || "An empty error message was provided.";
   }
 
-  return "An unexpected error occurred.";
+  if (error === undefined || error === null) {
+    return "No error details were provided.";
+  }
+
+  return String(error);
 }
 
 export function withErrorContext(context: string, error: unknown): CliError {

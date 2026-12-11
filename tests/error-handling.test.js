@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import copyDir from "../dist/bin/copyDir.js";
 import { describeError } from "../dist/bin/errors.js";
@@ -129,6 +129,11 @@ test("formats common filesystem errors with a recovery hint", () => {
   });
   assert.match(describeError(error), /Permission denied/);
   assert.match(describeError(error), /Check your access rights/);
+  assert.equal(
+    describeError({ message: "child process failed" }),
+    "child process failed"
+  );
+  assert.equal(describeError(undefined), "No error details were provided.");
 });
 
 test("resolves metadata fallback and reports missing or malformed files", async () => {
@@ -171,6 +176,41 @@ test("reports missing templates and malformed copied package files", async () =>
   await assert.rejects(copyDir(template, destination, config), {
     message: /Unable to read the copied package configuration/,
   });
+});
+
+test("does not overwrite a non-empty project directory", async () => {
+  const directory = await createTemporaryDirectory();
+  const projectDirectory = path.join(directory, "occupied");
+  const sentinelPath = path.join(projectDirectory, "keep.txt");
+  await mkdir(projectDirectory);
+  await writeFile(sentinelPath, "preserve");
+
+  const childSource = `
+    import scaffoldProject from ${JSON.stringify(
+      pathToFileURL(path.join(root, "dist/bin/scaffoldProject.js")).href
+    )};
+    try {
+      await scaffoldProject({
+        name: "occupied",
+        language: "js",
+        db: "mongodb",
+        packageManager: "npm",
+        install: false,
+      });
+      process.exitCode = 2;
+    } catch (error) {
+      console.error(error.message);
+    }
+  `;
+  const result = spawnSync(
+    process.execPath,
+    ["--input-type=module", "-e", childSource],
+    { cwd: directory, encoding: "utf8" }
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /not empty/i);
+  assert.equal(await readFile(sentinelPath, "utf8"), "preserve");
 });
 
 test("CLI handles help and unsupported arguments without starting prompts", () => {
