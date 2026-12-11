@@ -49,6 +49,7 @@ async function scaffoldProject(config: ProjectConfig) {
   const templatePath = path.join(
     __dirname,
     "../src/templates",
+    config.orm === "prisma" ? "prisma" : "",
     config.language,
     config.db
   );
