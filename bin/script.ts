@@ -169,6 +169,18 @@ async function main(): Promise<void> {
     );
   }
 
+  if (db === "none") {
+    const includePrisma = await safePrompt<boolean>(
+      p.confirm({
+        message: "Include Prisma tooling for a future database setup?",
+        initialValue: false,
+      })
+    );
+    if (includePrisma) {
+      orm = "prisma";
+    }
+  }
+
   // Select a package manager for dependency installation and run commands.
   const packageManager = await safePrompt<ProjectConfig["packageManager"]>(
     p.select({

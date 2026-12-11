@@ -112,11 +112,21 @@ export function assertProjectConfig(
   }
 
   if (
-    value.orm !== undefined &&
+    value.orm === "mongoose" &&
     (value.db !== "mongodb" || value.language !== "js")
   ) {
     throw new CliError(
-      "The selected ORM is available only for JavaScript MongoDB projects."
+      "Mongoose is available only for JavaScript MongoDB projects."
+    );
+  }
+
+  if (
+    value.orm === "prisma" &&
+    value.db !== "none" &&
+    (value.language !== "js" || value.db !== "mongodb")
+  ) {
+    throw new CliError(
+      "Prisma is available for JavaScript MongoDB projects and JavaScript or TypeScript projects without a configured database."
     );
   }
 }

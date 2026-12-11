@@ -85,17 +85,18 @@ Supported languages
 
 ## 🗄️ Supported Databases
 
-| Database            | JavaScript | TypeScript | Driver / ORM | Status  |
-| ------------------- | :--------: | :--------: | ------------ | :-----: |
-| MongoDB             |     ✅     |     ✅     | Mongoose     | Stable  |
-| MySQL               |     ✅     |     ✅     | mysql2       | Stable  |
-| SQLite              |     ✅     |     ✅     | sqlite3      | Stable  |
-| PostgreSQL          |     ✅     |     ✅     | pg           | Stable  |
-| None (No Database)  |     ✅     |     ✅     | —            | Stable  |
-| Prisma (MongoDB)    |     ✅     |     🚧     | Prisma ORM   | Stable  |
-| Prisma (MySQL)      |     🚧     |     🚧     | Prisma ORM   | Planned |
-| Prisma (PostgreSQL) |     🚧     |     🚧     | Prisma ORM   | Planned |
-| Prisma (SQLite)     |     🚧     |     🚧     | Prisma ORM   | Planned |
+| Database                        | JavaScript | TypeScript | Driver / ORM                   |  Status   |
+| ------------------------------- | :--------: | :--------: | ------------------------------ | :-------: |
+| MongoDB                         |     ✅     |     ✅     | Mongoose                       |  Stable   |
+| MySQL                           |     ✅     |     ✅     | mysql2                         |  Stable   |
+| SQLite                          |     ✅     |     ✅     | sqlite3                        |  Stable   |
+| PostgreSQL                      |     ✅     |     ✅     | pg                             |  Stable   |
+| None (No Database)              |     ✅     |     ✅     | —                              |  Stable   |
+| Prisma (MongoDB)                |     ✅     |     🚧     | Prisma ORM                     |  Stable   |
+| Prisma (No Database configured) |     ✅     |     ✅     | Prisma tooling (no datasource) | Available |
+| Prisma (MySQL)                  |     🚧     |     🚧     | Prisma ORM                     |  Planned  |
+| Prisma (PostgreSQL)             |     🚧     |     🚧     | Prisma ORM                     |  Planned  |
+| Prisma (SQLite)                 |     🚧     |     🚧     | Prisma ORM                     |  Planned  |
 
 #### Preview
 

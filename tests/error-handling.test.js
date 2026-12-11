@@ -76,7 +76,14 @@ test("rejects unsupported project configuration options", () => {
   );
   assert.throws(
     () => assertProjectConfig({ ...config, orm: "prisma", language: "ts" }),
-    { message: /available only for JavaScript MongoDB/ }
+    { message: /Prisma is available for JavaScript MongoDB/ }
+  );
+  assert.doesNotThrow(() =>
+    assertProjectConfig({ ...config, db: "none", orm: "prisma" })
+  );
+  assert.throws(
+    () => assertProjectConfig({ ...config, db: "mysql", orm: "prisma" }),
+    { message: /Prisma is available for JavaScript MongoDB/ }
   );
   assert.throws(() => assertProjectConfig({ ...config, name: "../outside" }), {
     message: /Invalid project configuration/,
@@ -211,6 +218,88 @@ test("does not overwrite a non-empty project directory", async () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stderr, /not empty/i);
   assert.equal(await readFile(sentinelPath, "utf8"), "preserve");
+});
+
+test("scaffolds the Prisma placeholder without inventing a datasource", async () => {
+  const directory = await createTemporaryDirectory();
+  const childSource = `
+    import scaffoldProject from ${JSON.stringify(
+      pathToFileURL(path.join(root, "dist/bin/scaffoldProject.js")).href
+    )};
+    await scaffoldProject({
+      name: "prisma-none",
+      language: "js",
+      db: "none",
+      orm: "prisma",
+      packageManager: "npm",
+      install: false,
+    });
+  `;
+  const result = spawnSync(
+    process.execPath,
+    ["--input-type=module", "-e", childSource],
+    { cwd: directory, encoding: "utf8" }
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  const projectPath = path.join(directory, "prisma-none");
+  const packageJson = JSON.parse(
+    await readFile(path.join(projectPath, "package.json"), "utf8")
+  );
+  assert.equal(packageJson.name, "prisma-none");
+  assert.equal(packageJson.dependencies["@prisma/client"], "^6.1.0");
+  assert.equal(packageJson.devDependencies.prisma, "^6.1.0");
+  assert.equal(packageJson.scripts["prisma:init"], "prisma init");
+  assert.equal("postinstall" in packageJson.scripts, false);
+  await assert.rejects(
+    readFile(path.join(projectPath, "prisma/schema.prisma")),
+    { code: "ENOENT" }
+  );
+  assert.match(
+    await readFile(path.join(projectPath, "prisma/README.md"), "utf8"),
+    /intentionally has no Prisma schema or\s+datasource/
+  );
+});
+
+test("scaffolds the TypeScript Prisma no-database template", async () => {
+  const directory = await createTemporaryDirectory();
+  const childSource = `
+    import scaffoldProject from ${JSON.stringify(
+      pathToFileURL(path.join(root, "dist/bin/scaffoldProject.js")).href
+    )};
+    await scaffoldProject({
+      name: "prisma-ts-none",
+      language: "ts",
+      db: "none",
+      orm: "prisma",
+      packageManager: "npm",
+      install: false,
+    });
+  `;
+  const result = spawnSync(
+    process.execPath,
+    ["--input-type=module", "-e", childSource],
+    { cwd: directory, encoding: "utf8" }
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  const projectPath = path.join(directory, "prisma-ts-none");
+  const packageJson = JSON.parse(
+    await readFile(path.join(projectPath, "package.json"), "utf8")
+  );
+  assert.equal(packageJson.name, "prisma-ts-none");
+  assert.equal(packageJson.scripts.build, "tsc -p tsconfig.json");
+  assert.equal(packageJson.scripts.dev, "tsx watch src/app.ts");
+  assert.equal(packageJson.dependencies["@prisma/client"], "^6.1.0");
+  assert.equal(packageJson.devDependencies.prisma, "^6.1.0");
+  assert.match(
+    await readFile(path.join(projectPath, "src/app.ts"), "utf8"),
+    /from "\.\/routes\/api\.route\.js"/
+  );
+  assert.match(
+    await readFile(path.join(projectPath, "prisma/README.md"), "utf8"),
+    /intentionally has no Prisma schema or\s+datasource/
+  );
 });
 
 test("CLI handles help and unsupported arguments without starting prompts", () => {
