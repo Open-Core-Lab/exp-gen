@@ -38,10 +38,10 @@ export async function installProjectDependencies(
   // Run the actual installation
   try {
     await runCommand(
-      "npm",
+      config.packageManager,
       ["install"],
       projectPath,
-      "📦 Installing dependencies from template..."
+      `📦 Installing dependencies with ${config.packageManager}...`
     );
 
     console.log(pc.green("\n✨ All dependencies installed successfully!"));
@@ -49,7 +49,7 @@ export async function installProjectDependencies(
     const message = error instanceof Error ? error.message : String(error);
     p.log.error(
       pc.red(
-        `Dependency installation failed. You may need to run 'npm install' manually. ${message}`
+        `Dependency installation failed. You may need to run '${config.packageManager} install' manually. ${message}`
       )
     );
   }

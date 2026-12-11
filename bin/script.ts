@@ -184,10 +184,24 @@ async function main(): Promise<void> {
     );
   }
 
+  // Select a package manager for dependency installation and run commands.
+  const packageManager = await safePrompt<ProjectConfig["packageManager"]>(
+    p.select({
+      message: "Choose package manager",
+      initialValue: "npm",
+      options: [
+        { value: "npm", label: pc.red("npm") },
+        { value: "pnpm", label: pc.yellow("pnpm") },
+        { value: "yarn", label: pc.blue("Yarn") },
+        { value: "bun", label: pc.magenta("Bun") },
+      ],
+    })
+  );
+
   // Confirm dependency installation.
   const install = await safePrompt<boolean>(
     p.confirm({
-      message: `Install dependencies using ${pc.magenta("npm")}?`,
+      message: `Install dependencies using ${pc.magenta(packageManager)}?`,
       initialValue: true,
     })
   );
@@ -198,6 +212,7 @@ async function main(): Promise<void> {
     language,
     db,
     orm,
+    packageManager,
     install,
   };
 
@@ -241,6 +256,7 @@ async function main(): Promise<void> {
 ${pc.bold("Language:")} ${langLabel}
 ${pc.bold("Database:")} ${pc.green(project.db)}
 ${project.orm ? `${pc.bold("ORM:")} ${pc.cyan(project.orm)}\n` : ""}
+${pc.bold("Package manager:")} ${pc.magenta(project.packageManager)}
 ${pc.bold("Install deps:")} ${project.install ? "Yes" : "No"}`,
     "Configuration Summary"
   );
@@ -251,8 +267,10 @@ ${pc.bold("Install deps:")} ${project.install ? "Yes" : "No"}`,
 ${pc.cyan(`cd ${project.name}`)}
 ${
   project.install
-    ? pc.cyan("npm run dev")
-    : pc.cyan("npm install && npm run dev")
+    ? pc.cyan(`${project.packageManager} run dev`)
+    : pc.cyan(
+        `${project.packageManager} install && ${project.packageManager} run dev`
+      )
 }
 
 ${pc.green("Happy coding! 🚀")}`
