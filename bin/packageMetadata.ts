@@ -1,6 +1,9 @@
 import fs from "fs/promises";
 import { CliError, withErrorContext } from "./errors.js";
 
+/**
+ * Checks whether an error means that the metadata file is absent.
+ */
 function isMissingFile(error: unknown): boolean {
   return (
     typeof error === "object" &&
@@ -10,6 +13,10 @@ function isMissingFile(error: unknown): boolean {
   );
 }
 
+/**
+ * Resolves the application version from the first valid package metadata file.
+ * Later candidates are tried when an earlier file does not exist.
+ */
 export async function resolveAppVersion(candidates: string[]): Promise<string> {
   for (const configPath of candidates) {
     let raw: string;

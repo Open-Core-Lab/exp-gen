@@ -6,6 +6,10 @@ const databases = ["mongodb", "mysql", "sqlite", "postgresql", "none"] as const;
 const packageManagers = ["npm", "pnpm", "yarn", "bun"] as const;
 const orms = ["mongoose", "prisma"] as const;
 
+/**
+ * Validates an interactive project name and returns a user-facing error.
+ * A valid name also satisfies the package-name and filesystem constraints used here.
+ */
 export function validateProjectName(name: unknown): string | undefined {
   if (typeof name !== "string" || !name.trim()) {
     return "Project name is required.";
@@ -36,6 +40,9 @@ export function validateProjectName(name: unknown): string | undefined {
   return undefined;
 }
 
+/**
+ * Parses the small set of supported CLI arguments.
+ */
 export function parseCliArguments(args: string[]): "help" | "run" {
   if (args.length === 0) {
     return "run";
@@ -60,6 +67,10 @@ export function parseCliArguments(args: string[]): "help" | "run" {
   );
 }
 
+/**
+ * Performs runtime validation for project configurations assembled before scaffolding.
+ * The assertion narrows unknown input to ProjectConfig for downstream modules.
+ */
 export function assertProjectConfig(
   config: unknown
 ): asserts config is ProjectConfig {

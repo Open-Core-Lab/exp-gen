@@ -5,6 +5,9 @@ import pc from "picocolors";
 import * as p from "@clack/prompts";
 import { CliError, withErrorContext } from "./errors.js";
 
+/**
+ * Searches for an available loopback port within a bounded range.
+ */
 async function findAvailablePort(startPort: number): Promise<number> {
   for (let port = startPort; port < startPort + 100; port += 1) {
     const available = await new Promise<boolean>((resolve, reject) => {
@@ -38,6 +41,10 @@ async function findAvailablePort(startPort: number): Promise<number> {
   );
 }
 
+/**
+ * Opens the simulator URL with the platform's native browser command.
+ * Browser failures are reported without preventing the local server from running.
+ */
 function openBrowser(url: string) {
   const commands = {
     win32: `start "" "${url}"`,
@@ -58,7 +65,7 @@ function openBrowser(url: string) {
   });
 }
 
-// --- Regex simulator Logic ---
+// Browser-side logic that evaluates patterns and renders match details.
 const clientScript = `
     const pattern = document.querySelector("#pattern");
     const flags = document.querySelector("#flags");
@@ -155,7 +162,7 @@ const clientScript = `
     run();
 `;
 
-// --- Static Pure HTML Template ---
+// Inline HTML/CSS for the local simulator UI.
 const htmlContent = `
 <!DOCTYPE html>
 <html>
@@ -245,7 +252,7 @@ const htmlContent = `
 export async function runRegexSimulator(): Promise<never> {
   console.clear();
 
-  // Native HTTP Server Setup
+  // Keep the server local to the machine; it only serves the generated simulator page.
   const server = http.createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     res.end(htmlContent);
