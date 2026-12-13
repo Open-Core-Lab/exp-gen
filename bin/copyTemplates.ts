@@ -1,50 +1,45 @@
 import fs from "fs-extra";
 import path from "path";
 import { fileURLToPath } from "url";
+import { reportError, withErrorContext } from "./errors.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-async function copyAssets() {
-  try {
-    // Define Paths
-    // __dirname is in /scripts, so we go up one level to reach project root
-    const rootDir = path.resolve(__dirname, "..");
-    const distDir = path.resolve(rootDir, "dist");
+async function copyAssets(): Promise<void> {
+  const rootDir = path.resolve(__dirname, "..");
+  const distDir = path.resolve(rootDir, "dist");
 
-    // Copy Templates folder
-    const srcTemplates = path.resolve(rootDir, "src/templates");
-    const destTemplates = path.resolve(distDir, "src/templates");
-    await fs.copy(srcTemplates, destTemplates);
-    console.log("✅ Templates copied to dist/src/templates");
+  const filesToCopy = [
+    { src: "src/templates", dest: "src/templates" },
+    { src: ".gitignore", dest: ".gitignore" },
+    { src: "LICENSE", dest: "LICENSE" },
+    { src: "README.md", dest: "README.md" },
+    { src: "package-config/package.json", dest: "package.json" },
+    { src: "bin/assets", dest: "bin/assets" },
+  ];
 
-    // List of root files to copy
-    const filesToCopy = [
-      { src: ".gitignore", dest: ".gitignore" },
-      { src: "LICENSE", dest: "LICENSE" },
-      { src: "README.md", dest: "README.md" },
-      { src: "package-config/package.json", dest: "package.json" },
-      { src: "bin/assets", dest: "bin/assets" },
-    ];
+  for (const file of filesToCopy) {
+    const srcPath = path.resolve(rootDir, file.src);
+    const destPath = path.resolve(distDir, file.dest);
 
-    for (const file of filesToCopy) {
-      const srcFile = path.resolve(rootDir, file.src);
-      const destFile = path.resolve(distDir, file.dest);
-
-      // Check if file exists before copying to avoid errors
-      if (await fs.pathExists(srcFile)) {
-        await fs.copy(srcFile, destFile);
-        console.log(`✅ ${file.src} copied to dist/${file.dest}`);
-      } else {
-        console.warn(`⚠️ Warning: ${file.src} not found in root, skipping.`);
-      }
+    try {
+      await fs.stat(srcPath);
+      await fs.copy(srcPath, destPath);
+    } catch (error) {
+      throw withErrorContext(
+        `Unable to copy required build asset "${file.src}" to "${destPath}"`,
+        error
+      );
     }
 
-    console.log("\n✨ Build assets finalized!");
-  } catch (err) {
-    console.error("❌ Error copying assets:", err);
-    process.exit(1);
+    console.log(`✅ ${file.src} copied to dist/${file.dest}`);
   }
+
+  console.log("\n✨ Build assets finalized!");
 }
 
-copyAssets();
+copyAssets().catch((error: unknown) => {
+  reportError(error);
+  process.exitCode = 1;
+});
