@@ -3,18 +3,48 @@ import net from "net";
 import { exec } from "child_process";
 import pc from "picocolors";
 import * as p from "@clack/prompts";
+import { CliError, withErrorContext } from "./errors.js";
 
-function findAvailablePort(port: number): Promise<number> {
-  return new Promise((resolve) => {
-    const server = net.createServer();
-    server.listen(port, () => {
-      server.close(() => resolve(port));
+/**
+ * Searches for an available loopback port within a bounded range.
+ */
+async function findAvailablePort(startPort: number): Promise<number> {
+  for (let port = startPort; port < startPort + 100; port += 1) {
+    const available = await new Promise<boolean>((resolve, reject) => {
+      const server = net.createServer();
+      server.once("error", (error: NodeJS.ErrnoException) => {
+        if (error.code === "EADDRINUSE") {
+          resolve(false);
+          return;
+        }
+
+        reject(error);
+      });
+      server.listen(port, "127.0.0.1", () => {
+        server.close((error) => {
+          if (error) {
+            reject(error);
+            return;
+          }
+          resolve(true);
+        });
+      });
     });
 
-    server.on("error", () => resolve(findAvailablePort(port + 1)));
-  });
+    if (available) {
+      return port;
+    }
+  }
+
+  throw new CliError(
+    `No available port found between ${startPort} and ${startPort + 99}. Close another service or try again.`
+  );
 }
 
+/**
+ * Opens the simulator URL with the platform's native browser command.
+ * Browser failures are reported without preventing the local server from running.
+ */
 function openBrowser(url: string) {
   const commands = {
     win32: `start "" "${url}"`,
@@ -24,10 +54,18 @@ function openBrowser(url: string) {
 
   const command =
     commands[process.platform as keyof typeof commands] ?? commands.linux;
-  exec(command);
+  exec(command, (error) => {
+    if (error) {
+      p.log.warn(
+        pc.yellow(
+          `Could not open a browser automatically. Copy this URL into your browser: ${url}`
+        )
+      );
+    }
+  });
 }
 
-// --- Regex simulator Logic ---
+// Browser-side logic that evaluates patterns and renders match details.
 const clientScript = `
     const pattern = document.querySelector("#pattern");
     const flags = document.querySelector("#flags");
@@ -124,7 +162,7 @@ const clientScript = `
     run();
 `;
 
-// --- Static Pure HTML Template ---
+// Inline HTML/CSS for the local simulator UI.
 const htmlContent = `
 <!DOCTYPE html>
 <html>
@@ -211,19 +249,32 @@ const htmlContent = `
 </html>
 `;
 
-export async function runRegexSimulator() {
+export async function runRegexSimulator(): Promise<never> {
   console.clear();
 
-  // Native HTTP Server Setup
+  // Keep the server local to the machine; it only serves the generated simulator page.
   const server = http.createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     res.end(htmlContent);
   });
 
-  const port = await findAvailablePort(4000);
+  let port: number;
+  try {
+    port = await findAvailablePort(4000);
+  } catch (error) {
+    throw withErrorContext("Unable to start the Regex Simulator", error);
+  }
 
-  await new Promise<void>((resolve) => {
+  await new Promise<void>((resolve, reject) => {
+    const handleStartError = (error: Error) => {
+      reject(withErrorContext("Regex Simulator server failed to start", error));
+    };
+    server.once("error", handleStartError);
     server.listen(port, () => {
+      server.off("error", handleStartError);
+      server.on("error", (error) => {
+        p.log.error(pc.red(`Regex Simulator server error: ${error.message}`));
+      });
       const url = `http://localhost:${port}`;
       p.outro(pc.green("✔ Regex simulator environment started"));
       // Print a clean visual card in the terminal console
@@ -254,5 +305,5 @@ export async function runRegexSimulator() {
     });
   });
 
-  return new Promise(() => {});
+  return new Promise<never>(() => {});
 }
