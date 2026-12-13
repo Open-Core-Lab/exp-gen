@@ -124,6 +124,8 @@ Supported languages
 | Prisma (PostgreSQL)             |     🚧     |     🚧     | Prisma ORM                     |  Planned  |
 | Prisma (SQLite)                 |     🚧     |     🚧     | Prisma ORM                     |  Planned  |
 
+> ⚠️ **Prisma with “No Database”**: This option adds Prisma tooling for a future database setup, but does not create a Prisma schema or configure a datasource. Prisma Client cannot be generated or used until you initialize a provider, configure its connection URL and add models to `prisma/schema.prisma`, then run `npx prisma generate`. The generated project includes `npm run prisma:init` to start setup.
+
 #### Preview
 
 ![Scaffold Express API Demo](./bin//assets/Scaffold.gif)
