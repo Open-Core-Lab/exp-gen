@@ -6,6 +6,9 @@ type CliErrorOptions = {
   exitCode?: number;
 };
 
+/**
+ * Represents a user-facing CLI failure with a stable process exit code.
+ */
 export class CliError extends Error {
   readonly exitCode: number;
 
@@ -24,6 +27,9 @@ function getErrorCode(value: unknown): string | undefined {
   return typeof value.code === "string" ? value.code : undefined;
 }
 
+/**
+ * Extracts a readable message from a structured error object.
+ */
 function getErrorMessage(value: object): string | undefined {
   if ("message" in value && typeof value.message === "string") {
     return value.message;
@@ -32,6 +38,9 @@ function getErrorMessage(value: object): string | undefined {
   return undefined;
 }
 
+/**
+ * Converts unknown thrown values into concise, actionable CLI text.
+ */
 export function describeError(error: unknown): string {
   if (typeof error === "object" && error !== null) {
     const code = getErrorCode(error);
@@ -72,16 +81,26 @@ export function describeError(error: unknown): string {
   return String(error);
 }
 
+/**
+ * Adds context to an underlying error so users know which operation failed.
+ */
 export function withErrorContext(context: string, error: unknown): CliError {
   return new CliError(`${context}: ${describeError(error)}`, { cause: error });
 }
 
+/**
+ * Displays an error through the same UI library as the rest of the CLI.
+ */
 export function reportError(error: unknown): void {
   p.log.error(pc.red(`✖ ${describeError(error)}`));
 }
 
 let fatalErrorReported = false;
 
+/**
+ * Prevents uncaught exceptions and rejected promises from silently ending the process.
+ * The guard ensures that only one fatal error is reported per process.
+ */
 export function installProcessErrorHandlers(): void {
   const handleFatalError = (error: unknown) => {
     if (fatalErrorReported) {

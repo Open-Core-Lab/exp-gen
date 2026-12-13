@@ -21,7 +21,10 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 /**
- * Safely handle Clack prompt cancellation.
+ * Runs a Clack prompt and converts its cancellation signal into a clean CLI exit.
+ *
+ * @param value A promise returned by a Clack prompt.
+ * @returns The user's prompt value.
  */
 async function safePrompt<T>(value: Promise<T | symbol>): Promise<T> {
   const result = await value;
@@ -35,7 +38,7 @@ async function safePrompt<T>(value: Promise<T | symbol>): Promise<T> {
 }
 
 /**
- * Main application.
+ * Coordinates the CLI flow, gathers project options, and starts scaffolding.
  */
 async function main(): Promise<void> {
   const command = parseCliArguments(process.argv.slice(2));
@@ -285,7 +288,7 @@ ${pc.green("Happy coding! 🚀")}`
   );
 }
 
-// Start application.
+// Register global process handlers before starting the interactive application.
 installProcessErrorHandlers();
 
 main().catch((err: unknown) => {

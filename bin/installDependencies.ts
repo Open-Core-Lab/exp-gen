@@ -26,7 +26,9 @@ function getErrorCode(error: unknown): string | undefined {
   return undefined;
 }
 
-// Runs a command in the specified directory and shows progress
+/**
+ * Executes a package-manager command and exposes lifecycle progress to the user.
+ */
 function runCommand(
   command: string,
   args: string[],
@@ -88,7 +90,12 @@ function runCommand(
   });
 }
 
-// install project dependencies
+/**
+ * Installs dependencies when requested. Missing package managers and permission
+ * failures produce a warning because project files have already been created.
+ *
+ * @returns Whether dependency installation completed successfully.
+ */
 export async function installProjectDependencies(
   config: ProjectConfig,
   projectPath: string

@@ -8,10 +8,16 @@ import { fileURLToPath } from "url";
 import { CliError, withErrorContext } from "./errors.js";
 import { assertProjectConfig } from "./validation.js";
 
-// __dirname replacement for ESM
+// Resolve __dirname explicitly because this module uses ECMAScript modules.
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+/**
+ * Creates a project directory, copies the matching template, and optionally
+ * installs dependencies using the selected package manager.
+ *
+ * @returns Whether dependency installation completed successfully.
+ */
 async function scaffoldProject(config: ProjectConfig): Promise<boolean> {
   assertProjectConfig(config);
 
@@ -75,7 +81,7 @@ async function scaffoldProject(config: ProjectConfig): Promise<boolean> {
     }
   }
 
-  // 📦 Template path
+  // Resolve the template variant selected by the language, database, and ORM.
   const templatePath = path.join(
     __dirname,
     "../src/templates",
@@ -127,7 +133,7 @@ async function scaffoldProject(config: ProjectConfig): Promise<boolean> {
 
   console.log(pc.dim(`\n📁 Creating project in: ${projectPath}`));
 
-  // 📂 Copy template files
+  // Copy the complete template before any package installation is attempted.
   try {
     await copyDir(templatePath, projectPath, config);
   } catch (error) {

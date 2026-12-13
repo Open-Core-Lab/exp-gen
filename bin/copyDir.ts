@@ -3,6 +3,9 @@ import path from "path";
 import type { ProjectConfig } from "./type/projectConfig.js";
 import { CliError, withErrorContext } from "./errors.js";
 
+/**
+ * Copies a project template and customizes its package metadata.
+ */
 async function copyDir(
   src: string,
   dest: string,
@@ -37,7 +40,10 @@ async function copyDir(
   await updatePackageJson(dest, config.name);
 }
 
-// Updates the template package.json with the user's project name
+/**
+ * Replaces the generated package name while leaving all template dependencies
+ * and scripts unchanged. When "." is used, the package keeps its template name.
+ */
 async function updatePackageJson(projectPath: string, projectName: string) {
   const pkgPath = path.join(projectPath, "package.json");
 

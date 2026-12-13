@@ -6,6 +6,9 @@ import { reportError, withErrorContext } from "./errors.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+/**
+ * Copies assets required at runtime into the compiled dist directory.
+ */
 async function copyAssets(): Promise<void> {
   const rootDir = path.resolve(__dirname, "..");
   const distDir = path.resolve(rootDir, "dist");
@@ -19,6 +22,7 @@ async function copyAssets(): Promise<void> {
     { src: "bin/assets", dest: "bin/assets" },
   ];
 
+  // Copy each asset separately so a failure identifies the exact source/destination pair.
   for (const file of filesToCopy) {
     const srcPath = path.resolve(rootDir, file.src);
     const destPath = path.resolve(distDir, file.dest);
