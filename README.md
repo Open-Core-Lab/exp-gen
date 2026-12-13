@@ -16,14 +16,28 @@ Whether you're starting a project with **TypeScript** or **JavaScript**, `exp-ge
 - 🟨 JavaScript support
 - 🗂 Professional layered architecture
 - 🍃 MongoDB (Mongoose)
+- 🔷 MongoDB (Prisma) for JavaScript
 - 🐬 MySQL
 - 🪶 SQLite
 - 🐘 PostgreSQL
+- 📦 npm, pnpm, Yarn, and Bun package-manager support
 - 📦 Optional automatic dependency installation
 - 🔬 Built-in **Regex Simulator**
 - 🌐 Opens automatically in your browser
 - 🎨 Modern developer-friendly UI
 - 📖 Live regex explanation & validation
+- 🛡 Clear validation and recovery guidance for project-generation errors
+
+---
+
+# 🆕 What's New in v1.8.1
+
+- **Choose your package manager**: Select npm, pnpm, Yarn, or Bun during project setup. The selected package manager is then used for dependency installation and included in the final setup instructions.
+- **MongoDB with Prisma**: JavaScript projects now support Prisma ORM for MongoDB in addition to Mongoose.
+- **Safer scaffolding**: Project names and project configurations are validated before generation, existing non-empty directories are protected, and template/package metadata issues return clear guidance.
+- **Improved dependency handling**: Dependency installation runs with the selected package manager, with actionable warnings when a package manager is unavailable or installation fails.
+- **Better CLI error messages**: Permission, missing-file, disk-space, read-only, and process-level failures now include useful context and recovery instructions.
+- **Detailed code documentation**: Core CLI modules now include JSDoc and developer comments for easier contribution and maintenance.
 
 ---
 
@@ -76,7 +90,19 @@ The CLI will ask for:
 - Project name
 - Language
 - Database
+- Package manager
 - Install dependencies
+
+For JavaScript MongoDB projects, you can also choose either **Mongoose** or **Prisma** as the ORM.
+
+When dependency installation is enabled, `exp-gen` uses the package manager selected in the prompt:
+
+- npm
+- pnpm
+- Yarn
+- Bun
+
+If the selected package manager is unavailable, project files are still created and the CLI provides instructions for installing dependencies manually.
 
 Supported languages
 
@@ -231,18 +257,28 @@ Navigate into your project
 cd my-project
 ```
 
-If dependencies were installed
+If dependencies were installed, start the development server with the package manager you selected:
 
 ```bash
 npm run dev
 ```
 
-Otherwise
+Or, with pnpm, Yarn, or Bun:
+
+```bash
+pnpm run dev
+yarn dev
+bun run dev
+```
+
+If dependencies were not installed, install them first:
 
 ```bash
 npm install
 npm run dev
 ```
+
+Replace `npm` with `pnpm`, `yarn`, or `bun` if you selected a different package manager.
 
 ---
 
@@ -282,7 +318,7 @@ npm run dev
 
 **Upcoming features include:**
 
-- **Prisma support**
+- **Prisma adapters for MySQL, PostgreSQL, and SQLite**
 - **Docker template generation**
 - **JWT Authentication template**
 - **Swagger/OpenAPI generation**
